@@ -1,0 +1,15 @@
+.\src\main\java\com\studentperf\StudentPerformanceApplication.java
+.\src\main\java\com\studentperf\config\CorsConfig.java
+.\src\main\java\com\studentperf\config\DataInitializer.java
+.\src\main\java\com\studentperf\controller\AuthController.java
+.\src\main\java\com\studentperf\controller\PerformanceController.java
+.\src\main\java\com\studentperf\controller\StudentController.java
+.\src\main\java\com\studentperf\model\Performance.java
+.\src\main\java\com\studentperf\model\Student.java
+.\src\main\java\com\studentperf\model\User.java
+.\src\main\java\com\studentperf\repository\PerformanceRepository.java
+.\src\main\java\com\studentperf\repository\StudentRepository.java
+.\src\main\java\com\studentperf\repository\UserRepository.java
+.\src\main\java\com\studentperf\service\AuthService.java
+.\src\main\java\com\studentperf\service\PerformanceService.java
+.\src\main\java\com\studentperf\service\StudentService.java

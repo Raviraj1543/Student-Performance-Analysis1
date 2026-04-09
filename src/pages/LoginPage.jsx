@@ -21,7 +21,7 @@ export default function LoginPage() {
         try {
             const result = await login(identifier.trim(), password);
             if (result.success) {
-                navigate(result.role === 'teacher' ? '/teacher' : '/student');
+                navigate(result.role === 'admin' ? '/admin' : result.role === 'teacher' ? '/teacher' : '/student');
             } else {
                 setError(result.message);
             }
@@ -111,6 +111,7 @@ export default function LoginPage() {
 
                 <div className="login-demo-info">
                     <p><strong>Demo Credentials:</strong></p>
+                    <p>Admin: <code>admin@school.edu</code> / <code>admin123</code></p>
                     <p>Student: <code>STU1-001</code> / <code>student123</code></p>
                     <p>Faculty: <code>faculty@school.edu</code> / <code>faculty123</code></p>
                 </div>

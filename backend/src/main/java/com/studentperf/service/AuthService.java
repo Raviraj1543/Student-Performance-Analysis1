@@ -39,8 +39,63 @@ public class AuthService {
         return result;
     }
 
-    public Map<String, Object> signup(String name, String email, String password, String role) {
+    public Map<String, Object> signup(String name, String email, String password, String role, String department) {
         Map<String, Object> result = new HashMap<>();
+
+        if (userRepository.existsByEmail(email)) {
+            result.put("success", false);
+            result.put("message", "Email already registered.");
+            return result;
+        }
+
+        if (!"student".equals(role)) {
+            result.put("success", false);
+            result.put("message", "Only student self-registration is allowed. Faculty accounts must be created by an admin.");
+            return result;
+        }
+
+        User user = new User();
+        user.setName(name);
+        user.setEmail(email);
+        user.setPassword(password);
+        user.setRole(role);
+        user.setDepartment(department);
+
+        long count = userRepository.findAll().stream().filter(u -> "student".equals(u.getRole())).count();
+        String studentId = "STU1-" + String.format("%03d", count + 1);
+        user.setStudentId(studentId);
+        userRepository.save(user);
+
+        result.put("success", true);
+        result.put("studentId", studentId);
+        result.put("department", department);
+        result.put("message", "Student registered successfully! Your ID: " + studentId);
+        return result;
+    }
+
+    public Map<String, Object> createFaculty(String adminId, String name, String email, String password, String department) {
+        Map<String, Object> result = new HashMap<>();
+
+        if (adminId == null || adminId.isBlank()) {
+            result.put("success", false);
+            result.put("message", "Admin credentials are required to create a faculty account.");
+            return result;
+        }
+
+        Optional<User> adminOpt = userRepository.findByEmail(adminId);
+        if (adminOpt.isEmpty()) {
+            try {
+                Long adminLongId = Long.parseLong(adminId);
+                adminOpt = userRepository.findById(adminLongId);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+
+        if (adminOpt.isEmpty() || !"admin".equals(adminOpt.get().getRole())) {
+            result.put("success", false);
+            result.put("message", "Invalid admin credentials. Only admins can create faculty accounts.");
+            return result;
+        }
 
         if (userRepository.existsByEmail(email)) {
             result.put("success", false);
@@ -52,29 +107,17 @@ public class AuthService {
         user.setName(name);
         user.setEmail(email);
         user.setPassword(password);
-        user.setRole(role);
+        user.setRole("teacher");
+        user.setDepartment(department);
 
-        if ("student".equals(role)) {
-            long count = userRepository.findAll().stream().filter(u -> "student".equals(u.getRole())).count();
-            String studentId = "STU1-" + String.format("%03d", count + 1);
-            user.setStudentId(studentId);
-            userRepository.save(user);
-            result.put("success", true);
-            result.put("studentId", studentId);
-            result.put("message", "Student registered successfully! Your ID: " + studentId);
-        } else if ("teacher".equals(role)) {
-            long count = userRepository.findAll().stream().filter(u -> "teacher".equals(u.getRole())).count();
-            String facultyId = "FAC-" + String.format("%03d", count + 1);
-            user.setFacultyId(facultyId);
-            userRepository.save(user);
-            result.put("success", true);
-            result.put("facultyId", facultyId);
-            result.put("message", "Faculty registered successfully! Your ID: " + facultyId);
-        } else {
-            result.put("success", false);
-            result.put("message", "Invalid role.");
-        }
+        long count = userRepository.findAll().stream().filter(u -> "teacher".equals(u.getRole())).count();
+        String facultyId = "FAC-" + String.format("%03d", count + 1);
+        user.setFacultyId(facultyId);
+        userRepository.save(user);
 
+        result.put("success", true);
+        result.put("facultyId", facultyId);
+        result.put("message", "Faculty registered successfully! Your ID: " + facultyId);
         return result;
     }
 

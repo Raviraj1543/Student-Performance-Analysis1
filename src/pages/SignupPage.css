@@ -15,6 +15,8 @@
 
 /* ── Signup Card ── */
 .signup-card {
+    position: relative;
+    overflow: hidden;
     background: #fff;
     border-radius: 20px;
     padding: 40px 36px;
@@ -24,7 +26,17 @@
     animation: fadeInUp 0.5s ease;
 }
 
+.signup-card-glow {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(circle at top right, rgba(99, 102, 241, 0.14), transparent 26%),
+        radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.1), transparent 22%);
+    pointer-events: none;
+}
+
 .signup-success {
+    position: relative;
     text-align: center;
     padding: 20px 0;
 }
@@ -90,4 +102,24 @@
     font-size: 0.82rem !important;
     margin-top: 8px !important;
     margin-bottom: 24px !important;
+}
+
+.signup-department-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 14px;
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #bbf7d0;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.signup-select-wrapper select {
+    width: 100%;
+    background: transparent;
+    color: var(--text-primary);
+    padding-right: 8px;
 }

@@ -12,6 +12,10 @@ const teacherLinks = [
     { to: '/teacher/reports', icon: FileBarChart, label: 'Reports' },
 ];
 
+const adminLinks = [
+    { to: '/admin', icon: Users, label: 'Admin Panel', end: true },
+];
+
 const studentLinks = [
     { to: '/student', icon: LayoutDashboard, label: 'Dashboard', end: true },
     { to: '/student/subjects', icon: BookOpen, label: 'Subjects' },
@@ -23,7 +27,7 @@ const studentLinks = [
 export default function Sidebar({ role, userName }) {
     const navigate = useNavigate();
     const { logout, currentUser } = useAuth();
-    const links = role === 'teacher' ? teacherLinks : studentLinks;
+    const links = role === 'teacher' ? teacherLinks : role === 'admin' ? adminLinks : studentLinks;
 
     const handleLogout = () => {
         logout();

@@ -22,13 +22,40 @@ export const signupUser = async (name, email, password, role) => {
     return response.data;
 };
 
+export const signupStudent = async (name, email, password, department) => {
+    const response = await api.post('/auth/signup', {
+        name,
+        email,
+        password,
+        role: 'student',
+        department,
+    });
+    return response.data;
+};
+
 export const getAllUsers = async () => {
     const response = await api.get('/auth/users');
     return response.data;
 };
 
+export const createFaculty = async (adminId, name, email, password, department) => {
+    const response = await api.post('/auth/create-faculty', {
+        adminId,
+        name,
+        email,
+        password,
+        department,
+    });
+    return response.data;
+};
+
 export const getStudents = async () => {
     const response = await api.get('/students');
+    return response.data;
+};
+
+export const getPendingStudentProfiles = async () => {
+    const response = await api.get('/students/pending-profiles');
     return response.data;
 };
 
@@ -49,6 +76,11 @@ export const updateStudent = async (id, student) => {
 
 export const deleteStudent = async (id) => {
     const response = await api.delete(`/students/${id}`);
+    return response.data;
+};
+
+export const analyzeStudent = async (studentId) => {
+    const response = await api.get(`/students/analyze/${studentId}`);
     return response.data;
 };
 

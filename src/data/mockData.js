@@ -11,6 +11,14 @@ export const subjects = [
     { id: 's6', name: 'History', icon: '🏛️', color: '#F59E0B' },
 ];
 
+// ── Admin user ──
+export const adminUser = {
+    email: 'admin@school.edu',
+    password: 'admin123',
+    name: 'Admin User',
+    role: 'admin',
+};
+
 // ── Faculty user ──
 export const facultyUser = {
     email: 'faculty@school.edu',
@@ -325,6 +333,11 @@ export function getNextStudentId() {
 
 // ── Find student by studentId or email ──
 export function findUserByCredentials(identifier, password) {
+    // Check built-in admin
+    if ((identifier === adminUser.email || identifier.toLowerCase() === 'admin') && password === adminUser.password) {
+        return { ...adminUser, role: 'admin' };
+    }
+
     // Check built-in faculty
     if ((identifier === facultyUser.email || identifier.toLowerCase() === 'faculty') && password === facultyUser.password) {
         return { ...facultyUser, role: 'teacher' };

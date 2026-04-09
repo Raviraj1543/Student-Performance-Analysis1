@@ -1,8 +1,17 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { GraduationCap, UserPlus, Eye, EyeOff, User, Mail, Lock, CheckCircle } from 'lucide-react';
+import { GraduationCap, UserPlus, Eye, EyeOff, User, Mail, Lock, CheckCircle, Building2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import './SignupPage.css';
+
+const departmentOptions = [
+    'Computer Science',
+    'Science',
+    'Mathematics',
+    'Commerce',
+    'Arts',
+    'Humanities',
+];
 
 export default function SignupPage() {
     const navigate = useNavigate();
@@ -10,6 +19,7 @@ export default function SignupPage() {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [department, setDepartment] = useState('Computer Science');
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState(null);
@@ -22,7 +32,7 @@ export default function SignupPage() {
         setLoading(true);
 
         try {
-            const result = await signup(name.trim(), email.trim(), password, 'student');
+            const result = await signup(name.trim(), email.trim(), password, 'student', department);
             if (result.success) {
                 setSuccess(result.studentId);
             } else {
@@ -45,6 +55,7 @@ export default function SignupPage() {
                         <h2>Account Created!</h2>
                         <p>Your unique Student ID is:</p>
                         <div className="signup-student-id">{success}</div>
+                        <div className="signup-department-pill">{department}</div>
                         <p className="signup-success-note">
                             Please save this ID. You can use it or your email to log in along with your password.
                         </p>
@@ -58,17 +69,17 @@ export default function SignupPage() {
     }
 
     return (
-        <div className="login-page">
-            <div className="signup-card">
-                <div className="login-logo">
+            <div className="login-page">
+                <div className="signup-card">
+                    <div className="signup-card-glow"></div>
+                    <div className="login-logo">
                     <div className="login-logo-icon">
                         <GraduationCap size={28} />
                     </div>
                     <h1>EduTrack</h1>
                 </div>
                 <p className="login-subtitle">
-                    Create your student account<br />
-                    Fill in your details to register
+                    Create your student account and tell faculty which department you belong to so they can complete your academic profile quickly.
                 </p>
 
                 <div className="signup-info-note">
@@ -132,6 +143,23 @@ export default function SignupPage() {
                             >
                                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                             </button>
+                        </div>
+                    </div>
+
+                    <div className="login-field">
+                        <label htmlFor="department">Department</label>
+                        <div className="login-input-wrapper signup-select-wrapper">
+                            <Building2 size={18} className="login-input-icon" />
+                            <select
+                                id="department"
+                                value={department}
+                                onChange={(e) => setDepartment(e.target.value)}
+                                required
+                            >
+                                {departmentOptions.map((option) => (
+                                    <option key={option} value={option}>{option}</option>
+                                ))}
+                            </select>
                         </div>
                     </div>
 

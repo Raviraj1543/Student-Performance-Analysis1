@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { loginUser as apiLogin, signupUser as apiSignup } from '../services/api';
+import { loginUser as apiLogin, signupStudent as apiSignup } from '../services/api';
 import { students, facultyUser, findUserByCredentials, getNextStudentId, getNextFacultyId, subjects } from '../data/mockData';
 
 const AuthContext = createContext(null);
@@ -73,15 +73,20 @@ export function AuthProvider({ children }) {
         return { success: true, role: user.role };
     }
 
-    async function signup(name, email, password, signupRole) {
+    async function signup(name, email, password, signupRole, department = '') {
         // Try backend API first
         try {
-            const data = await apiSignup(name, email, password, signupRole);
+            if (signupRole !== 'student') {
+                return { success: false, message: 'Only student self-registration is allowed here.' };
+            }
+
+            const data = await apiSignup(name, email, password, department);
             if (data.success) {
                 return {
                     success: true,
                     studentId: data.studentId,
                     facultyId: data.facultyId,
+                    department: data.department,
                     message: data.message,
                 };
             } else {
@@ -117,6 +122,7 @@ export function AuthProvider({ children }) {
                 assignments: { completed: 0, total: 18 },
                 assignmentsList: [],
                 role: 'student',
+                department,
             };
 
             const registered = JSON.parse(localStorage.getItem('registeredStudents') || '[]');

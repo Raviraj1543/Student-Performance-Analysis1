@@ -2,13 +2,18 @@ package com.studentperf.config;
 
 import com.studentperf.model.Performance;
 import com.studentperf.model.Student;
+import com.studentperf.model.StudentAssignment;
 import com.studentperf.model.User;
 import com.studentperf.repository.PerformanceRepository;
+import com.studentperf.repository.StudentAssignmentRepository;
 import com.studentperf.repository.StudentRepository;
 import com.studentperf.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Optional;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
@@ -16,10 +21,12 @@ public class DataInitializer implements CommandLineRunner {
     @Autowired private UserRepository userRepository;
     @Autowired private StudentRepository studentRepository;
     @Autowired private PerformanceRepository performanceRepository;
+    @Autowired private StudentAssignmentRepository studentAssignmentRepository;
 
     @Override
     public void run(String... args) {
         if (userRepository.count() > 0) {
+            backfillExistingData();
             System.out.println("=== Database already initialized, skipping seed ===");
             return;
         }
@@ -52,8 +59,8 @@ public class DataInitializer implements CommandLineRunner {
         };
 
         for (String[] s : stuData) {
-            userRepository.save(new User(s[1], s[2], "student123", "student", s[0], null, null));
-            studentRepository.save(new Student(s[0], s[1], s[2], "10th", s[4], s[3], Integer.parseInt(s[5])));
+            userRepository.save(new User(s[1], s[2], "student123", "student", s[0], null, "Science"));
+            studentRepository.save(new Student(s[0], s[1], s[2], "10th", s[4], s[3], "Science", Integer.parseInt(s[5])));
         }
 
         // ── PERFORMANCE DATA (6 subjects × 15 students = 90 records) ──
@@ -61,6 +68,27 @@ public class DataInitializer implements CommandLineRunner {
             {"Mathematics","s1"}, {"Physics","s2"}, {"Chemistry","s3"},
             {"English","s4"}, {"Computer Science","s5"}, {"History","s6"}
         };
+        String[][] assignmentTemplates = {
+            {"Mathematics", "Linear Equations Worksheet", "2026-03-05"},
+            {"Mathematics", "Quadratic Functions Problem Set", "2026-03-15"},
+            {"Mathematics", "Trigonometry Practice", "2026-02-20"},
+            {"Physics", "Newtons Laws Lab Report", "2026-03-08"},
+            {"Physics", "Wave Motion Assignment", "2026-03-18"},
+            {"Physics", "Thermodynamics Quiz", "2026-02-18"},
+            {"Chemistry", "Organic Chemistry Reactions", "2026-03-10"},
+            {"Chemistry", "Periodic Table Analysis", "2026-03-20"},
+            {"Chemistry", "Chemical Bonding Essay", "2026-02-22"},
+            {"English", "Essay Modern Literature", "2026-03-12"},
+            {"English", "Grammar and Composition", "2026-03-22"},
+            {"English", "Poetry Analysis", "2026-02-19"},
+            {"Computer Science", "Python Data Structures Project", "2026-03-14"},
+            {"Computer Science", "Algorithm Design Assignment", "2026-03-25"},
+            {"Computer Science", "Database Normalization", "2026-02-21"},
+            {"History", "World War II Research Paper", "2026-03-16"},
+            {"History", "Ancient Civilizations Report", "2026-03-28"},
+            {"History", "Renaissance Period Essay", "2026-02-23"}
+        };
+        int[] assignmentCompletedCounts = {15, 18, 12, 16, 10, 17, 14, 17, 8, 18, 13, 16, 11, 17, 15};
 
         int[][][] marks = {
             // STU1-001: Aarav
@@ -104,8 +132,160 @@ public class DataInitializer implements CommandLineRunner {
                     marks[i][j][4]
                 ));
             }
+
+            for (int j = 0; j < assignmentTemplates.length; j++) {
+                boolean submitted = j < assignmentCompletedCounts[i];
+                Integer score = submitted ? 60 + ((i * 11 + j * 7) % 40) : null;
+                String submittedDate = submitted ? assignmentTemplates[j][2] : null;
+                studentAssignmentRepository.save(new StudentAssignment(
+                        stuId,
+                        assignmentTemplates[j][0],
+                        assignmentTemplates[j][1],
+                        assignmentTemplates[j][2],
+                        submitted,
+                        submittedDate,
+                        score
+                ));
+            }
         }
 
+        backfillExistingData();
         System.out.println("=== Seeded: 1 Admin + 1 Faculty + 15 Students + 90 Performance Records ===");
+    }
+
+    private void backfillExistingData() {
+        List<User> users = userRepository.findAll();
+        List<Student> students = studentRepository.findAll();
+        seedAssignmentsForExistingStudents();
+
+        for (User user : users) {
+            if (!"student".equals(user.getRole())) {
+                continue;
+            }
+
+            Optional<Student> matchingStudent = students.stream()
+                    .filter(student ->
+                            (user.getStudentId() != null && user.getStudentId().equals(student.getStudentId())) ||
+                            user.getEmail().equalsIgnoreCase(student.getEmail()))
+                    .findFirst();
+
+            boolean changed = false;
+
+            if ((user.getStudentId() == null || user.getStudentId().isBlank()) && matchingStudent.isPresent()) {
+                user.setStudentId(matchingStudent.get().getStudentId());
+                changed = true;
+            }
+
+            if ((user.getDepartment() == null || user.getDepartment().isBlank())) {
+                if (matchingStudent.isPresent() && matchingStudent.get().getDepartment() != null && !matchingStudent.get().getDepartment().isBlank()) {
+                    user.setDepartment(matchingStudent.get().getDepartment());
+                } else {
+                    user.setDepartment("Science");
+                }
+                changed = true;
+            }
+
+            if (changed) {
+                userRepository.save(user);
+            }
+        }
+
+        for (Student student : students) {
+            if (student.getDepartment() != null && !student.getDepartment().isBlank()) {
+                // continue checking assignment/cgpa backfill below
+            }
+
+            Optional<User> matchingUser = users.stream()
+                    .filter(user -> "student".equals(user.getRole()))
+                    .filter(user ->
+                            (student.getStudentId() != null && student.getStudentId().equals(user.getStudentId())) ||
+                            student.getEmail().equalsIgnoreCase(user.getEmail()))
+                    .findFirst();
+
+            if (student.getDepartment() == null || student.getDepartment().isBlank()) {
+                student.setDepartment(
+                        matchingUser.map(User::getDepartment)
+                                .filter(value -> value != null && !value.isBlank())
+                                .orElse("Science")
+                );
+            }
+
+            student.setAssignmentsTotal((int) studentAssignmentRepository.countByStudentId(student.getStudentId()));
+            student.setAssignmentsCompleted((int) studentAssignmentRepository.countByStudentIdAndSubmittedTrue(student.getStudentId()));
+            student.setCgpa(calculateCgpa(student.getStudentId()));
+            studentRepository.save(student);
+        }
+    }
+
+    private void seedAssignmentsForExistingStudents() {
+        String[][] assignmentTemplates = {
+            {"Mathematics", "Linear Equations Worksheet", "2026-03-05"},
+            {"Mathematics", "Quadratic Functions Problem Set", "2026-03-15"},
+            {"Mathematics", "Trigonometry Practice", "2026-02-20"},
+            {"Physics", "Newtons Laws Lab Report", "2026-03-08"},
+            {"Physics", "Wave Motion Assignment", "2026-03-18"},
+            {"Physics", "Thermodynamics Quiz", "2026-02-18"},
+            {"Chemistry", "Organic Chemistry Reactions", "2026-03-10"},
+            {"Chemistry", "Periodic Table Analysis", "2026-03-20"},
+            {"Chemistry", "Chemical Bonding Essay", "2026-02-22"},
+            {"English", "Essay Modern Literature", "2026-03-12"},
+            {"English", "Grammar and Composition", "2026-03-22"},
+            {"English", "Poetry Analysis", "2026-02-19"},
+            {"Computer Science", "Python Data Structures Project", "2026-03-14"},
+            {"Computer Science", "Algorithm Design Assignment", "2026-03-25"},
+            {"Computer Science", "Database Normalization", "2026-02-21"},
+            {"History", "World War II Research Paper", "2026-03-16"},
+            {"History", "Ancient Civilizations Report", "2026-03-28"},
+            {"History", "Renaissance Period Essay", "2026-02-23"}
+        };
+        int[] assignmentCompletedCounts = {15, 18, 12, 16, 10, 17, 14, 17, 8, 18, 13, 16, 11, 17, 15};
+
+        for (int i = 1; i <= 15; i++) {
+            String studentId = String.format("STU1-%03d", i);
+            if (studentAssignmentRepository.countByStudentId(studentId) > 0) {
+                continue;
+            }
+
+            int completedCount = assignmentCompletedCounts[i - 1];
+            for (int j = 0; j < assignmentTemplates.length; j++) {
+                boolean submitted = j < completedCount;
+                Integer score = submitted ? 60 + (((i - 1) * 11 + j * 7) % 40) : null;
+                String submittedDate = submitted ? assignmentTemplates[j][2] : null;
+                studentAssignmentRepository.save(new StudentAssignment(
+                        studentId,
+                        assignmentTemplates[j][0],
+                        assignmentTemplates[j][1],
+                        assignmentTemplates[j][2],
+                        submitted,
+                        submittedDate,
+                        score
+                ));
+            }
+        }
+    }
+
+    private double calculateCgpa(String studentId) {
+        List<Performance> records = performanceRepository.findByStudentId(studentId);
+        if (records.isEmpty()) {
+            return 0.0;
+        }
+
+        double total = 0.0;
+        for (Performance performance : records) {
+            double average = (performance.getTerm1() + performance.getTerm2() + performance.getTerm3() + performance.getTerm4()) / 4.0;
+            total += toGradePoint(average);
+        }
+
+        return Math.round((total / records.size()) * 100.0) / 100.0;
+    }
+
+    private double toGradePoint(double score) {
+        if (score >= 90) return 10.0;
+        if (score >= 80) return 9.0;
+        if (score >= 70) return 8.0;
+        if (score >= 60) return 7.0;
+        if (score >= 50) return 6.0;
+        if (score >= 40) return 5.0;
+        return 0.0;
     }
 }

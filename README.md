@@ -60,6 +60,28 @@ git clone <your-github-repo-url>
 cd student-performance-analysis
 ```
 
+### Separate Frontend and Backend Repositories
+If you want separate Git repositories:
+- Use the root folder as the frontend repository
+- Use `backend/` as the backend repository
+- Create two GitHub repos and add remotes separately
+
+Example:
+```bash
+# Frontend repo
+cd /path/to/project
+git remote add origin https://github.com/your-user/frontend-repo.git
+git push -u origin main
+
+# Backend repo
+cd /path/to/project/backend
+git init
+git remote add origin https://github.com/your-user/backend-repo.git
+git add .
+git commit -m "Initial backend commit"
+git push -u origin main
+```
+
 ### 2. Backend Setup
 ```bash
 cd backend

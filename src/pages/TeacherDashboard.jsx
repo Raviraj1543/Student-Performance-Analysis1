@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Users, TrendingUp, Award, AlertTriangle, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Users, TrendingUp, Award, AlertTriangle, Plus, UserRoundPlus, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
     LineChart, Line, Legend, PieChart, Pie, Cell, RadarChart, Radar,
@@ -12,6 +13,7 @@ import {
     getAllStudents
 } from '../data/mockData';
 import { getClassRecommendations } from '../data/recommendations';
+import { getPendingStudentProfiles } from '../services/api';
 import StatCard from '../components/StatCard';
 import ChartCard from '../components/ChartCard';
 import StudentTable from '../components/StudentTable';
@@ -24,7 +26,33 @@ const PIE_COLORS = ['#10B981', '#3B82F6', '#6366F1', '#F59E0B', '#EF4444', '#DC2
 
 export default function TeacherDashboard() {
     const [showGradeForm, setShowGradeForm] = useState(false);
+    const [pendingProfiles, setPendingProfiles] = useState([]);
     const students = getAllStudents();
+
+    useEffect(() => {
+        let active = true;
+
+        const fetchPendingProfiles = async () => {
+            try {
+                const data = await getPendingStudentProfiles();
+                if (active) {
+                    setPendingProfiles(Array.isArray(data) ? data : []);
+                }
+            } catch (error) {
+                if (active) {
+                    setPendingProfiles([]);
+                }
+            }
+        };
+
+        fetchPendingProfiles();
+        window.addEventListener('student-intake-updated', fetchPendingProfiles);
+
+        return () => {
+            active = false;
+            window.removeEventListener('student-intake-updated', fetchPendingProfiles);
+        };
+    }, []);
 
     const classAvg = Math.round(students.reduce((s, st) => s + getStudentAvg(st), 0) / students.length);
     const topStudents = getTopStudents(5);
@@ -40,14 +68,56 @@ export default function TeacherDashboard() {
 
     return (
         <div className="page-content teacher-dashboard">
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 28 }}>
+            <div className="teacher-hero card">
                 <div>
+                    <div className="teacher-hero-kicker">
+                        <Sparkles size={16} />
+                        Faculty command center
+                    </div>
                     <h1 className="page-title">Faculty Dashboard</h1>
-                    <p className="page-subtitle" style={{ marginBottom: 0 }}>Complete class performance overview and analytics</p>
+                    <p className="page-subtitle" style={{ marginBottom: 0 }}>
+                        Track class performance, respond to new student registrations, and keep department profiles analysis-ready.
+                    </p>
                 </div>
-                <button className="btn btn-primary" onClick={() => setShowGradeForm(true)}>
-                    <Plus size={18} /> Add Grade
-                </button>
+                <div className="teacher-hero-actions">
+                    <div className="teacher-hero-metric">
+                        <span>Pending intake</span>
+                        <strong>{pendingProfiles.length}</strong>
+                    </div>
+                    <button className="btn btn-primary" onClick={() => setShowGradeForm(true)}>
+                        <Plus size={18} /> Add Grade
+                    </button>
+                </div>
+            </div>
+
+            <div className="teacher-intake-strip">
+                <div className="teacher-intake-summary card">
+                    <div className="teacher-intake-summary-icon">
+                        <UserRoundPlus size={22} />
+                    </div>
+                    <div>
+                        <h3>New students need faculty profile completion</h3>
+                        <p>
+                            When a student creates an account, every faculty member is notified until someone fills in the student’s academic details and department-linked profile.
+                        </p>
+                    </div>
+                    <Link to="/teacher/students" className="btn btn-secondary teacher-intake-link">
+                        Open Intake Queue
+                    </Link>
+                </div>
+                {pendingProfiles.length > 0 && (
+                    <div className="teacher-intake-list">
+                        {pendingProfiles.slice(0, 3).map((student) => (
+                            <div key={student.studentId} className="teacher-intake-card card">
+                                <div>
+                                    <strong>{student.name}</strong>
+                                    <p>{student.studentId}</p>
+                                </div>
+                                <span className="badge badge-primary">{student.department || 'Department pending'}</span>
+                            </div>
+                        ))}
+                    </div>
+                )}
             </div>
 
             {/* Stats Row */}

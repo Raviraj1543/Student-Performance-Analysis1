@@ -5,6 +5,7 @@ import HomePage from './pages/HomePage';
 import ContactPage from './pages/ContactPage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
+import AdminPanel from './pages/AdminPanel';
 import TeacherDashboard from './pages/TeacherDashboard';
 import TeacherStudents from './pages/TeacherStudents';
 import ReportsPage from './pages/ReportsPage';
@@ -28,10 +29,10 @@ export default function App() {
     return (
         <Routes>
             <Route path="/login" element={
-                currentUser ? <Navigate to={role === 'teacher' ? '/teacher' : '/student'} replace /> : <LoginPage />
+                currentUser ? <Navigate to={role === 'admin' ? '/admin' : role === 'teacher' ? '/teacher' : '/student'} replace /> : <LoginPage />
             } />
             <Route path="/signup" element={
-                currentUser ? <Navigate to={role === 'teacher' ? '/teacher' : '/student'} replace /> : <SignupPage />
+                currentUser ? <Navigate to={role === 'admin' ? '/admin' : role === 'teacher' ? '/teacher' : '/student'} replace /> : <SignupPage />
             } />
             <Route path="/" element={<HomePage />} />
             <Route path="/contact" element={<ContactPage />} />
@@ -45,6 +46,11 @@ export default function App() {
             <Route path="/teacher/students" element={
                 <ProtectedRoute allowedRole="teacher">
                     <Layout><TeacherStudents /></Layout>
+                </ProtectedRoute>
+            } />
+            <Route path="/admin" element={
+                <ProtectedRoute allowedRole="admin">
+                    <Layout><AdminPanel /></Layout>
                 </ProtectedRoute>
             } />
             <Route path="/teacher/reports" element={

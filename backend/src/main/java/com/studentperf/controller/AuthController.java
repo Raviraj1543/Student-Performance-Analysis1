@@ -22,7 +22,24 @@ public class AuthController {
 
     @PostMapping("/signup")
     public Map<String, Object> signup(@RequestBody Map<String, String> body) {
-        return authService.signup(body.get("name"), body.get("email"), body.get("password"), body.get("role"));
+        return authService.signup(
+                body.get("name"),
+                body.get("email"),
+                body.get("password"),
+                body.get("role"),
+                body.get("department")
+        );
+    }
+
+    @PostMapping("/create-faculty")
+    public Map<String, Object> createFaculty(@RequestBody Map<String, String> body) {
+        return authService.createFaculty(
+                body.get("adminId"),
+                body.get("name"),
+                body.get("email"),
+                body.get("password"),
+                body.get("department")
+        );
     }
 
     @GetMapping("/users")
